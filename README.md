@@ -44,11 +44,10 @@ Deploy menggunakan container FrankenPHP di Vercel dan PostgreSQL Neon. Data apli
 
    ```dotenv
    DB_CONNECTION=sqlite
-   DB_URL="postgresql://...-pooler.../...?sslmode=require"
    DB_DIRECT_URL="postgresql://.../...?sslmode=require"
    ```
 
-   Simpan SQLite sebagai database lokal. Gunakan connection string pooled untuk trafik aplikasi dan direct untuk migrasi. Jangan commit `.env` atau membagikan connection string.
+   Simpan SQLite sebagai database lokal. Laravel menggunakan `DB_URL` untuk semua koneksi, termasuk SQLite, jadi jangan set `DB_URL` lokal selama memakai SQLite. Gunakan direct connection Neon hanya untuk migrasi/import. Connection string pooled disimpan sebagai `DB_URL` di Vercel untuk trafik production. Jangan commit `.env` atau membagikan connection string.
 3. Muat ekstensi PostgreSQL untuk perintah PHP di Windows, lalu migrasikan schema dan data lokal. Perintah import menolak menimpa data jika tabel domain di Neon sudah berisi record:
 
    ```powershell
