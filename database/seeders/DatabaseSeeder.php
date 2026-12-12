@@ -13,6 +13,10 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        if (app()->isProduction()) {
+            return;
+        }
+
         $demoUser = User::firstOrCreate(
             ['email' => 'demo@mbanking.test'],
             ['name' => 'Andi Demo', 'password' => Hash::make('password')],

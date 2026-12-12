@@ -23,7 +23,9 @@
                 <button class="button button-primary button-wide" type="submit">Masuk</button>
             </form>
             <p class="auth-switch">Belum punya akun? <a href="{{ route('register') }}">Daftar sekarang</a></p>
-            <div class="demo-hint">Akun demo: <strong>demo@mbanking.test</strong> · kata sandi <strong>password</strong>. Jalankan seeder lebih dahulu.</div>
+            @unless (app()->isProduction())
+                <div class="demo-hint">Akun demo: <strong>demo@mbanking.test</strong> · kata sandi <strong>password</strong>. Jalankan seeder lebih dahulu.</div>
+            @endunless
         </div>
     </section>
 @endsection

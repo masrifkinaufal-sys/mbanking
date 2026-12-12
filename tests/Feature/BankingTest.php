@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\BankAccount;
 use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -14,6 +15,25 @@ class BankingTest extends TestCase
     public function test_guest_is_redirected_to_login(): void
     {
         $this->get('/dashboard')->assertRedirect('/login');
+    }
+
+    public function test_demo_credentials_are_hidden_in_production(): void
+    {
+        $this->app->detectEnvironment(fn () => 'production');
+
+        $this->get('/login')
+            ->assertDontSee('demo@mbanking.test')
+            ->assertDontSee('Jalankan seeder lebih dahulu.');
+    }
+
+    public function test_demo_users_are_not_seeded_in_production(): void
+    {
+        $this->app->detectEnvironment(fn () => 'production');
+
+        $this->app->make(DatabaseSeeder::class)->run();
+
+        $this->assertDatabaseMissing('users', ['email' => 'demo@mbanking.test']);
+        $this->assertDatabaseMissing('users', ['email' => 'sari@mbanking.test']);
     }
 
     public function test_registration_creates_a_fifty_million_balance_account(): void
