@@ -32,3 +32,57 @@ Jalankan `php artisan db:seed` untuk menambahkan atau memastikan data demo terse
 ```powershell
 php artisan test
 ```
+
+## Deploy ke Neon dan Vercel
+
+Deploy menggunakan container FrankenPHP di Vercel dan PostgreSQL Neon. Data aplikasi (`users`, `bank_accounts`, dan `bank_transactions`) disimpan di Neon; session, cache, dan queue tetap memakai tabel database. File SQLite lokal tidak disertakan dalam image.
+
+### Persiapan Neon
+
+1. Buat project Neon di region yang dekat dengan pengguna, misalnya Singapore (`aws-ap-southeast-1`), lalu ambil connection string pooled dan direct.
+2. Buat `.env` lokal dari `.env.example`, kemudian isi:
+
+   ```dotenv
+   DB_CONNECTION=sqlite
+   DB_URL="postgresql://...-pooler.../...?sslmode=require"
+   DB_DIRECT_URL="postgresql://.../...?sslmode=require"
+   ```
+
+   Simpan SQLite sebagai database lokal. Gunakan connection string pooled untuk trafik aplikasi dan direct untuk migrasi. Jangan commit `.env` atau membagikan connection string.
+3. Muat ekstensi PostgreSQL untuk perintah PHP di Windows, lalu migrasikan schema dan data lokal. Perintah import menolak menimpa data jika tabel domain di Neon sudah berisi record:
+
+   ```powershell
+   php -d extension=php_pdo_pgsql.dll artisan migrate --database=pgsql_direct --force
+   php -d extension=php_pdo_pgsql.dll artisan db:import-sqlite-to-neon
+   ```
+
+   Import hanya menyalin pengguna, rekening, dan transaksi. Session/cache/queue tidak dipindahkan. `database/database.sqlite` harus tersedia di mesin yang menjalankan perintah.
+
+### Deploy Vercel
+
+1. Login ke Vercel CLI dan link project dari root repository:
+
+   ```powershell
+   npx vercel login
+   npx vercel link
+   ```
+2. Tambahkan environment variables pada project Vercel untuk Production:
+   - `APP_ENV=production`
+   - `APP_DEBUG=false`
+   - `APP_URL=https://mbanking-laravel.vercel.app`
+   - `APP_KEY` dari `php artisan key:generate --show`
+   - `DB_CONNECTION=pgsql`
+   - `DB_URL` connection string pooled Neon
+   - `SESSION_DRIVER=database`
+   - `CACHE_STORE=database`
+   - `QUEUE_CONNECTION=sync`
+   - `LOG_CHANNEL=stderr`
+3. Deploy dari root repository:
+
+   ```powershell
+   npx vercel deploy --prod
+   ```
+
+   Hubungkan domain `mbanking-laravel.vercel.app` pada project Vercel jika belum otomatis dipasang. Vercel harus menyediakan slug tersebut agar URL persis yang diminta dapat digunakan. Jangan memasukkan `DB_DIRECT_URL` ke runtime Vercel; direct URL hanya diperlukan untuk langkah migrasi.
+
+Vercel container tidak menyimpan file secara persisten. Upload berkas baru perlu memakai object storage eksternal.
