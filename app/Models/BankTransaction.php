@@ -17,12 +17,14 @@ class BankTransaction extends Model
         'amount',
         'reference',
         'description',
+        'metadata',
     ];
 
     protected function casts(): array
     {
         return [
             'amount' => 'integer',
+            'metadata' => 'array',
         ];
     }
 

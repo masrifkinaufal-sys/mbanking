@@ -9,7 +9,10 @@
             <h1>Halo, {{ auth()->user()->name }}</h1>
             <p class="muted">Berikut informasi rekening demo Anda.</p>
         </div>
-        <a class="button button-primary" href="{{ route('transfer.create') }}">Transfer sekarang <span aria-hidden="true">→</span></a>
+        <div class="quick-actions">
+            <a class="button button-primary" href="{{ route('transfer.create') }}">Transfer dana</a>
+            <a class="button button-quiet" href="{{ route('payments.create') }}">Bayar tagihan</a>
+        </div>
     </section>
 
     <section class="balance-card">
@@ -32,7 +35,7 @@
             <div class="empty-state">
                 <span class="empty-icon">↗</span>
                 <h3>Belum ada transaksi</h3>
-                <p>Riwayat transaksi akan muncul di sini setelah Anda mencoba transfer.</p>
+                <p>Riwayat transaksi dan bukti struk akan muncul di sini setelah transaksi pertama.</p>
             </div>
         @else
             <div class="transaction-list">
@@ -48,6 +51,7 @@
                         <strong class="transaction-amount {{ $transaction->type === 'credit' ? 'amount-credit' : '' }}">
                             {{ $transaction->type === 'credit' ? '+' : '−' }}Rp{{ number_format($transaction->amount, 0, ',', '.') }}
                         </strong>
+                        <a class="receipt-link" href="{{ route('transactions.receipt', $transaction) }}">Struk</a>
                     </article>
                 @endforeach
             </div>

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\BankAccount;
+use App\Models\BankTransaction;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -57,12 +58,15 @@ class BankingTest extends TestCase
         [$sender, $senderAccount] = $this->makeAccount('sender@example.test', 'Sender', 100000);
         [, $recipientAccount] = $this->makeAccount('recipient@example.test', 'Recipient', 25000);
 
-        $this->actingAs($sender)->post('/transfer', [
+        $response = $this->actingAs($sender)->post('/transfer', [
+            'destination_bank' => 'nusabank',
             'destination_account' => $recipientAccount->account_number,
             'amount' => 30000,
             'description' => 'Uji transfer',
-        ])->assertRedirect('/dashboard')->assertSessionHas('status');
+        ])->assertSessionHas('status');
 
+        $transaction = BankTransaction::where('bank_account_id', $senderAccount->id)->firstOrFail();
+        $response->assertRedirect(route('transactions.receipt', $transaction));
         $this->assertSame(70000, $senderAccount->fresh()->balance);
         $this->assertSame(55000, $recipientAccount->fresh()->balance);
         $this->assertDatabaseCount('bank_transactions', 2);
@@ -74,6 +78,7 @@ class BankingTest extends TestCase
         [, $recipientAccount] = $this->makeAccount('recipient@example.test', 'Recipient', 1000);
 
         $this->actingAs($sender)->post('/transfer', [
+            'destination_bank' => 'nusabank',
             'destination_account' => $recipientAccount->account_number,
             'amount' => 10000,
         ])->assertSessionHasErrors('amount');
@@ -88,12 +93,119 @@ class BankingTest extends TestCase
         [$user, $account] = $this->makeAccount('self@example.test', 'Self', 10000);
 
         $this->actingAs($user)->post('/transfer', [
+            'destination_bank' => 'nusabank',
             'destination_account' => $account->account_number,
             'amount' => 1000,
         ])->assertSessionHasErrors('destination_account');
 
         $this->assertSame(10000, $account->fresh()->balance);
         $this->assertDatabaseCount('bank_transactions', 0);
+    }
+
+    public function test_nusabank_transfer_requires_exactly_twelve_account_digits(): void
+    {
+        [$sender] = $this->makeAccount('sender@example.test', 'Sender', 100000);
+
+        $this->actingAs($sender)->post('/transfer', [
+            'destination_bank' => 'nusabank',
+            'destination_account' => '37505900694',
+            'amount' => 1000,
+        ])->assertSessionHasErrors([
+            'destination_account' => 'Untuk rekening NusaBank, nomor rekening harus tepat 12 angka.',
+        ]);
+    }
+
+    public function test_transfer_form_explains_the_account_format_and_offers_banks(): void
+    {
+        [$user] = $this->makeAccount('sender@example.test', 'Sender', 100000);
+
+        $this->actingAs($user)
+            ->get('/transfer')
+            ->assertOk()
+            ->assertSee('12 angka')
+            ->assertSee('Bank Central Asia (BCA)')
+            ->assertSee('Nama pemilik rekening');
+    }
+
+    public function test_external_bank_transfer_debits_account_and_saves_receipt_details(): void
+    {
+        [$sender, $senderAccount] = $this->makeAccount('sender@example.test', 'Sender', 100000);
+
+        $response = $this->actingAs($sender)->post('/transfer', [
+            'destination_bank' => 'bca',
+            'destination_account' => '12345678901',
+            'destination_name' => 'Penerima BCA',
+            'amount' => 30000,
+        ]);
+
+        $transaction = BankTransaction::firstOrFail();
+        $response->assertRedirect(route('transactions.receipt', $transaction));
+        $this->assertSame(70000, $senderAccount->fresh()->balance);
+        $this->assertSame('Bank Central Asia (BCA)', $transaction->metadata['destination_bank']);
+        $this->assertSame('12345678901', $transaction->metadata['destination_account']);
+        $this->assertDatabaseCount('bank_transactions', 1);
+        $this->get(route('transactions.receipt', $transaction))
+            ->assertOk()
+            ->assertSee('Penerima BCA')
+            ->assertSee('Bank Central Asia (BCA)');
+    }
+
+    public function test_supported_bill_payments_debit_balance_and_create_receipts(): void
+    {
+        [$user, $account] = $this->makeAccount('payer@example.test', 'Payer', 100000);
+
+        foreach ([
+            ['electricity', 'PLN-12345678', 10000],
+            ['pdam', 'PDAM123456', 20000],
+            ['bpjs', 'BPJS123456789', 30000],
+        ] as [$service, $customerNumber, $amount]) {
+            $response = $this->actingAs($user)->post('/payments', [
+                'service' => $service,
+                'customer_number' => $customerNumber,
+                'amount' => $amount,
+            ]);
+
+            $transaction = BankTransaction::latest('id')->firstOrFail();
+            $response->assertRedirect(route('transactions.receipt', $transaction));
+            $this->assertSame($service, $transaction->metadata['service_code']);
+            $this->assertSame($customerNumber, $transaction->metadata['customer_number']);
+        }
+
+        $this->assertSame(40000, $account->fresh()->balance);
+        $this->assertDatabaseCount('bank_transactions', 3);
+        $this->get('/payments')->assertOk()->assertSee('BPJS Kesehatan')->assertSee('PDAM');
+    }
+
+    public function test_bill_payment_with_insufficient_balance_does_not_create_transaction(): void
+    {
+        [$user, $account] = $this->makeAccount('payer@example.test', 'Payer', 5000);
+
+        $this->actingAs($user)->post('/payments', [
+            'service' => 'electricity',
+            'customer_number' => 'PLN12345678',
+            'amount' => 10000,
+        ])->assertSessionHasErrors('amount');
+
+        $this->assertSame(5000, $account->fresh()->balance);
+        $this->assertDatabaseCount('bank_transactions', 0);
+    }
+
+    public function test_receipt_is_not_visible_to_another_user(): void
+    {
+        [$owner, $ownerAccount] = $this->makeAccount('owner@example.test', 'Owner', 10000);
+        [$otherUser] = $this->makeAccount('other@example.test', 'Other', 10000);
+        $transaction = BankTransaction::create([
+            'bank_account_id' => $ownerAccount->id,
+            'type' => 'debit',
+            'amount' => 1000,
+            'reference' => 'RECEIPTREFERENCE',
+            'description' => 'Pembayaran simulasi',
+            'metadata' => ['transaction_type' => 'bill_payment'],
+        ]);
+
+        $this->actingAs($otherUser)
+            ->get(route('transactions.receipt', $transaction))
+            ->assertNotFound();
     }
 
     private function makeAccount(string $email, string $name, int $balance): array
