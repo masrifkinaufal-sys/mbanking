@@ -1,7 +1,7 @@
 FROM dunglas/frankenphp:1-php8.4-bookworm AS base
 
 RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
-    && install-php-extensions pdo_pgsql pdo_sqlite
+    && install-php-extensions pdo_pgsql pdo_sqlite zip
 
 WORKDIR /app
 
