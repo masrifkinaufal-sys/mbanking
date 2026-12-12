@@ -134,6 +134,8 @@ h3 { margin-bottom: 4px; font-size: 16px; }
     .main-nav a::before { font-size: 19px; line-height: 1; }
     .main-nav a[href$="/dashboard"]::before { content: "⌂"; }
     .main-nav a[href$="/transfer"]::before { content: "↗"; }
+    .main-nav a[href$="/top-up"]::before { content: "+"; }
+    .main-nav a[href$="/payments"]::before { content: "$"; }
     .user-menu { gap: 8px; margin-left: auto; }
     .user-name { max-width: 100px; overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
     .page-shell { width: min(100% - 32px, 1040px); min-height: calc(100vh - 68px); min-height: calc(100svh - 68px); padding: 28px 0 calc(92px + env(safe-area-inset-bottom)); }

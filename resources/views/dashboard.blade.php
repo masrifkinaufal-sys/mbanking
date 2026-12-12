@@ -10,7 +10,8 @@
             <p class="muted">Berikut informasi rekening demo Anda.</p>
         </div>
         <div class="quick-actions">
-            <a class="button button-primary" href="{{ route('transfer.create') }}">Transfer dana</a>
+            <a class="button button-primary" href="{{ route('topup.create') }}">Top up saldo</a>
+            <a class="button button-quiet" href="{{ route('transfer.create') }}">Transfer dana</a>
             <a class="button button-quiet" href="{{ route('payments.create') }}">Bayar tagihan</a>
         </div>
     </section>

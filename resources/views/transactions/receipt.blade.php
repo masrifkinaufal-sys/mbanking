@@ -23,6 +23,9 @@
             </div>
             <dl class="receipt-details">
                 <div><dt>Jenis transaksi</dt><dd>{{ $metadata['service_name'] ?? (($metadata['transaction_type'] ?? null) === 'transfer' ? 'Transfer' : 'Transaksi') }}</dd></div>
+                @if (isset($metadata['channel']))
+                    <div><dt>Metode</dt><dd>{{ $metadata['channel'] }}</dd></div>
+                @endif
                 @if (isset($metadata['destination_bank']))
                     <div><dt>Bank tujuan</dt><dd>{{ $metadata['destination_bank'] }}</dd></div>
                     <div><dt>Rekening tujuan</dt><dd>{{ $metadata['destination_account'] }}</dd></div>

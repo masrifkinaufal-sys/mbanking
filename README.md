@@ -1,6 +1,6 @@
 # NusaBank — Demo Mobile Banking
 
-Aplikasi demonstrasi Laravel 12 untuk pendaftaran, login, ringkasan rekening, riwayat transaksi, transfer simulasi antarbank, serta simulasi pembayaran PDAM, BPJS, dan listrik dengan bukti struk. Tidak terhubung ke bank atau layanan pembayaran sungguhan.
+Aplikasi demonstrasi Laravel 12 untuk pendaftaran, login, ringkasan rekening, top up saldo simulasi, riwayat transaksi, transfer simulasi antarbank, serta simulasi pembayaran PDAM, BPJS, dan listrik dengan bukti struk. Tidak terhubung ke bank atau layanan pembayaran sungguhan.
 
 ## Persyaratan
 

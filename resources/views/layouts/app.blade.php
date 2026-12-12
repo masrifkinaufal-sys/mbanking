@@ -17,6 +17,7 @@
                 <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">Ringkasan</a>
                 <a href="{{ route('transfer.create') }}" class="{{ request()->routeIs('transfer.*') ? 'active' : '' }}">Transfer</a>
                 <a href="{{ route('payments.create') }}" class="{{ request()->routeIs('payments.*') ? 'active' : '' }}">Tagihan</a>
+                <a href="{{ route('topup.create') }}" class="{{ request()->routeIs('topup.*') ? 'active' : '' }}">Top up</a>
             </nav>
             <div class="user-menu">
                 <span class="user-name">{{ auth()->user()->name }}</span>
@@ -42,7 +43,7 @@
 
     <footer class="site-footer">
         <span>NusaBank · Aplikasi demonstrasi</span>
-        <span>Transfer dan pembayaran hanya simulasi, bukan transaksi sungguhan.</span>
+        <span>Top up, transfer, dan pembayaran hanya simulasi, bukan transaksi sungguhan.</span>
     </footer>
 </body>
 </html>

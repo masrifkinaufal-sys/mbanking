@@ -53,6 +53,49 @@ class BankingTest extends TestCase
         $this->assertSame(12, strlen($user->bankAccount->account_number));
     }
 
+    public function test_top_up_credits_balance_and_creates_a_receipt(): void
+    {
+        [$user, $account] = $this->makeAccount('topup@example.test', 'Top Up User', 25000);
+
+        $response = $this->actingAs($user)->post('/top-up', ['amount' => 100000]);
+        $transaction = BankTransaction::firstOrFail();
+
+        $response
+            ->assertRedirect(route('transactions.receipt', $transaction))
+            ->assertSessionHas('status');
+        $this->assertSame(125000, $account->fresh()->balance);
+        $this->assertSame('credit', $transaction->type);
+        $this->assertSame(100000, $transaction->amount);
+        $this->assertSame('top_up', $transaction->metadata['transaction_type']);
+        $this->get(route('transactions.receipt', $transaction))
+            ->assertOk()
+            ->assertSee('Top Up Saldo')
+            ->assertSee('Simulasi');
+    }
+
+    public function test_top_up_form_discloses_that_it_is_simulated(): void
+    {
+        [$user] = $this->makeAccount('topup@example.test', 'Top Up User', 25000);
+
+        $this->actingAs($user)
+            ->get('/top-up')
+            ->assertOk()
+            ->assertSee('Saldo akan langsung bertambah')
+            ->assertSee('Tidak ada pembayaran uang sungguhan');
+    }
+
+    public function test_top_up_rejects_amount_below_the_minimum(): void
+    {
+        [$user, $account] = $this->makeAccount('topup@example.test', 'Top Up User', 25000);
+
+        $this->actingAs($user)
+            ->post('/top-up', ['amount' => 999])
+            ->assertSessionHasErrors('amount');
+
+        $this->assertSame(25000, $account->fresh()->balance);
+        $this->assertDatabaseCount('bank_transactions', 0);
+    }
+
     public function test_transfer_moves_funds_and_records_both_sides(): void
     {
         [$sender, $senderAccount] = $this->makeAccount('sender@example.test', 'Sender', 100000);
