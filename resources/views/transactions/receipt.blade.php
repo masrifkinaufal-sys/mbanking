@@ -41,6 +41,15 @@
                         <div><dt>Nama pelanggan</dt><dd>{{ $metadata['customer_name'] }}</dd></div>
                     @endif
                 @endif
+                @if (($metadata['transaction_type'] ?? null) === 'purchase')
+                    <div><dt>Kategori</dt><dd>{{ $metadata['category_name'] }}</dd></div>
+                    <div><dt>Penyedia</dt><dd>{{ $metadata['provider_name'] }}</dd></div>
+                    <div><dt>Produk</dt><dd>{{ $metadata['product_name'] }}</dd></div>
+                    <div><dt>Nomor tujuan</dt><dd>{{ $metadata['destination_number'] }}</dd></div>
+                    @if (! empty($metadata['recipient_name']))
+                        <div><dt>Nama penerima</dt><dd>{{ $metadata['recipient_name'] }}</dd></div>
+                    @endif
+                @endif
                 <div><dt>Rekening sumber</dt><dd>{{ $account->account_number }}</dd></div>
                 <div><dt>Catatan transaksi</dt><dd>{{ $transaction->description }}</dd></div>
                 <div><dt>Nomor referensi</dt><dd>{{ $transaction->reference }}</dd></div>

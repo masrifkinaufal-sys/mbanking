@@ -13,6 +13,7 @@
             <a class="button button-primary" href="{{ route('topup.create') }}">Top up saldo</a>
             <a class="button button-quiet" href="{{ route('transfer.create') }}">Transfer dana</a>
             <a class="button button-quiet" href="{{ route('payments.create') }}">Bayar tagihan</a>
+            <a class="button button-quiet" href="{{ route('purchase.create') }}">Beli produk</a>
         </div>
     </section>
 

@@ -219,6 +219,59 @@ class BankingTest extends TestCase
         $this->get('/payments')->assertOk()->assertSee('BPJS Kesehatan')->assertSee('PDAM');
     }
 
+    public function test_purchase_deducts_balance_and_creates_purchase_receipt(): void
+    {
+        [$user, $account] = $this->makeAccount('buyer@example.test', 'Buyer', 200000);
+
+        $response = $this->actingAs($user)->post('/purchase', [
+            'category' => 'pulsa',
+            'provider' => 'telkomsel',
+            'product_code' => 'tsel-50',
+            'destination_number' => '081234567890',
+            'recipient_name' => 'Pembeli Demo',
+        ]);
+
+        $transaction = BankTransaction::firstOrFail();
+        $response->assertRedirect(route('transactions.receipt', $transaction));
+        $this->assertSame(150000, $account->fresh()->balance);
+        $this->assertSame(50000, $transaction->amount);
+        $this->assertSame('purchase', $transaction->metadata['transaction_type']);
+        $this->assertSame('Telkomsel', $transaction->metadata['provider_name']);
+        $this->assertSame('Pulsa 50.000', $transaction->metadata['product_name']);
+        $this->assertSame('081234567890', $transaction->metadata['destination_number']);
+        $this->get(route('transactions.receipt', $transaction))
+            ->assertOk()
+            ->assertSee('Pembelian Pulsa')
+            ->assertSee('Pulsa 50.000');
+    }
+
+    public function test_purchase_rejects_product_that_does_not_match_provider(): void
+    {
+        [$user, $account] = $this->makeAccount('buyer@example.test', 'Buyer', 100000);
+
+        $this->actingAs($user)->post('/purchase', [
+            'category' => 'pulsa',
+            'provider' => 'telkomsel',
+            'product_code' => 'isat-50',
+            'destination_number' => '081234567890',
+        ])->assertSessionHasErrors('product_code');
+
+        $this->assertSame(100000, $account->fresh()->balance);
+        $this->assertDatabaseCount('bank_transactions', 0);
+    }
+
+    public function test_purchase_form_lists_catalog_and_purchase_action(): void
+    {
+        [$user] = $this->makeAccount('buyer@example.test', 'Buyer', 100000);
+
+        $this->actingAs($user)
+            ->get('/purchase')
+            ->assertOk()
+            ->assertSee('Paket Data')
+            ->assertSee('Voucher Digital')
+            ->assertSee('Nomor tujuan');
+    }
+
     public function test_bill_payment_with_insufficient_balance_does_not_create_transaction(): void
     {
         [$user, $account] = $this->makeAccount('payer@example.test', 'Payer', 5000);

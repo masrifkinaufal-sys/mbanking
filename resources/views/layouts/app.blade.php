@@ -17,6 +17,7 @@
                 <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">Ringkasan</a>
                 <a href="{{ route('transfer.create') }}" class="{{ request()->routeIs('transfer.*') ? 'active' : '' }}">Transfer</a>
                 <a href="{{ route('payments.create') }}" class="{{ request()->routeIs('payments.*') ? 'active' : '' }}">Tagihan</a>
+                <a href="{{ route('purchase.create') }}" class="{{ request()->routeIs('purchase.*') ? 'active' : '' }}">Beli</a>
                 <a href="{{ route('topup.create') }}" class="{{ request()->routeIs('topup.*') ? 'active' : '' }}">Top up</a>
             </nav>
             <div class="user-menu">
